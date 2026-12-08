@@ -1603,6 +1603,30 @@ pub(crate) fn drawn() -> u64 {
     DRAWN.load(Ordering::Relaxed)
 }
 
+/// The draws of a frame, the last one the host measured: how many draw
+/// calls the title made in a frame.
+///
+/// This is the runtime's own answer to "is the title drawing a world?". A
+/// splash or a key-art frame is one full-screen quad (a handful of draws);
+/// a real 3D scene is hundreds or thousands. The title's own state cannot
+/// tell the two apart - the front end's flag is 0 during an in-engine
+/// cutscene and the gameplay camera director is the dominant one even
+/// while the title is still on its own frame - but the draw count can.
+///
+/// It is updated once a second, when the host writes its frame line, and
+/// is 0 before the first frame.
+static DRAWS_PER_FRAME: AtomicU64 = AtomicU64::new(0);
+
+/// The draws of a frame, the last one measured (0 before the first frame).
+pub fn draws_per_frame() -> u64 {
+    DRAWS_PER_FRAME.load(Ordering::Relaxed)
+}
+
+/// Records the draws of the last frame the host measured.
+pub(crate) fn set_draws_per_frame(draws: u64) {
+    DRAWS_PER_FRAME.store(draws, Ordering::Relaxed);
+}
+
 /// The draws traced since the last present (diagnostics builds, with
 /// debug logging for this module): logged when the frame comes out black.
 #[cfg(feature = "diagnostics")]
