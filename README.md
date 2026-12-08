@@ -31,6 +31,8 @@ running on a mid-range PC.
 - Upstream Larp: <https://github.com/larpcity/larp>
   (the `gamingwithhomie/larp` URL redirects there; the upstream README of the
   day is kept verbatim in [`docs/README.larp.md`](docs/README.larp.md))
+- License: GPL-3.0-or-later — upstream's [`LICENSE`](LICENSE), and
+  [`NOTICE`](NOTICE) for what this fork changed.
 - Upstream Larp's own README says the same about its own repository: *"...no game
   files, code or assets."*
 
