@@ -196,6 +196,18 @@ pub fn keyboard_driving() -> bool {
 /// # Safety
 /// `base` is the mapped title image and no title thread runs yet.
 pub unsafe fn install(blake3_hex: &str, base: usize) {
+    if !blake3_hex.to_ascii_lowercase().starts_with(BUILD_1_0_2_1) {
+        tracing::warn!(
+            "vehicle controls: not for this build, keyboard driving and the auto-center switch stay off"
+        );
+        return;
+    }
+    // The base is stored before the features are considered, because it is
+    // needed by more than the vehicle features: `playable()` reads the
+    // title's own globals through it, and the auto-confirm and the input
+    // script stop on it. Without it here, a run with no vehicle features
+    // would never see the title become playable.
+    BASE.store(base, Ordering::Release);
     let driving = mouse::keyboard_driving_wanted();
     let ac_mode = mouse::vehicle_auto_center_mode();
     let hook_auto_center = ac_mode != AutoCenterMode::On || crate::mousehook::active();
@@ -204,13 +216,6 @@ pub unsafe fn install(blake3_hex: &str, base: usize) {
     if !driving && !hook_auto_center && !weapon_read && !flight_keys {
         return;
     }
-    if !blake3_hex.to_ascii_lowercase().starts_with(BUILD_1_0_2_1) {
-        tracing::warn!(
-            "vehicle controls: not for this build, keyboard driving and the auto-center switch stay off"
-        );
-        return;
-    }
-    BASE.store(base, Ordering::Release);
     AUTO_CENTER_MODE.store(ac_mode as u8, Ordering::Release);
     if driving {
         KEYBOARD_DRIVING.store(true, Ordering::Relaxed);
@@ -354,6 +359,62 @@ fn in_play(base: usize) -> bool {
             && *((base + SYS_PAUSE) as *const u8) == 0
             && ((base + LOCAL_PLAYER) as *const u64).read_unaligned() != 0
     }
+}
+
+/// Whether the title is drawing a 3D world: enough draw calls in a frame.
+///
+/// A splash, a key-art frame or an in-engine cutscene's still is a handful
+/// of full-screen quads (measured on this build: 8-10 draws a frame). A
+/// real scene - the city, Lucia, the cars - is hundreds or thousands of
+/// draw calls a frame.
+///
+/// This is the ground truth the title's own state cannot give: during the
+/// opening cinematic the front end's flag is 0, a local player exists and
+/// the gameplay camera director is the dominant one, so every flag says
+/// "in play" while the title is still on its own frame.
+pub fn world_is_drawn() -> bool {
+    larp_gpu::draw::draws_per_frame() >= GAMEPLAY_DRAWS
+}
+
+/// The draw calls of a frame from which the title is drawing a world.
+/// Below this the title is on a splash or a cinematic frame.
+const GAMEPLAY_DRAWS: u64 = 40;
+
+/// Whether the title is in play and the player is on foot with the gameplay
+/// camera: the game is playable and the person has the game.
+///
+/// The input script uses this to stop: a script that keeps pressing the
+/// confirm button once the game is in play fights the player for it.
+pub fn playable() -> bool {
+    let base = BASE.load(Ordering::Acquire);
+    if base == 0 || !in_play(base) {
+        return false;
+    }
+    // SAFETY: `BASE` is set only for build 1.0.2.1; the camera globals lie
+    // in `.data`.
+    unsafe {
+        let gameplay = ((base + CAM_GAMEPLAY_DIRECTOR) as *const u64).read_unaligned();
+        let dominant = ((base + CAM_DOMINANT_DIRECTOR) as *const u64).read_unaligned();
+        gameplay != 0 && dominant == gameplay
+    }
+}
+
+/// Whether the title is in play and the world it draws is the real one:
+/// the player has the game, and it is not a cinematic frame.
+///
+/// The auto-confirm and the input script stop on this one, not on
+/// [`playable`]: during the opening cinematic every flag says "in play"
+/// (see [`playable`]), so stopping there left the title on its own frame
+/// with no button press ever reaching it - the game could not be started
+/// at all.
+///
+/// The camera director is not asked for: once the title is in a real scene
+/// it may hand the camera to a vehicle or a cinematic and still be
+/// perfectly playable, and the title's own director pointers change as the
+/// scene changes. The draw count does not lie about the world.
+pub fn in_real_gameplay() -> bool {
+    let base = BASE.load(Ordering::Acquire);
+    base != 0 && in_play(base) && world_is_drawn()
 }
 
 /// Where the local player sits: none on foot, out of play, or when neither
