@@ -30,6 +30,7 @@ mod taps;
 mod playstation;
 mod ps5_trigger;
 mod script;
+mod confirm;
 mod sdl;
 mod stats;
 #[cfg(any(windows, test))]
@@ -1091,7 +1092,12 @@ fn host() -> Box<dyn Source> {
     }
 }
 
-static HUB: LazyLock<&'static Hub> = LazyLock::new(|| Hub::start(script::wrap(host())));
+static HUB: LazyLock<&'static Hub> = LazyLock::new(|| {
+    // The runtime's own confirm presses come first, so they are on the pad
+    // the script also uses, and the script's own presses are on top of
+    // them.
+    Hub::start(script::wrap(confirm::wrap(host())))
+});
 
 type This = *const Object;
 type Out = *mut *const c_void;

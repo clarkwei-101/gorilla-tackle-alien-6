@@ -198,6 +198,9 @@ struct Scripted {
     releases: Vec<(Instant, u32)>,
     sticks: [Option<(f32, f32)>; 2],
     triggers: [Option<f32>; 2],
+    /// Whether the script has stopped because the title is in play and the
+    /// player has the game.
+    stopped: bool,
 }
 
 impl Scripted {
@@ -213,6 +216,34 @@ impl Scripted {
             }
             !due
         });
+        // Once the title is in play and the player has the game, the script
+        // stops: a script that keeps pressing the confirm button from then
+        // on fights the player for it. This is what keeps the script from
+        // being the reason the game is hard to play once it is running.
+        //
+        // The check is made again every poll while it is false: the title
+        // is not in play at the start, and the answer changes later.
+        //
+        // The test is `in_real_gameplay`, not `playable`: during the opening
+        // cinematic every flag says "in play" (the front end is not up, a
+        // local player exists, the gameplay camera director is the dominant
+        // one), so the script stopped there and the title was left on its
+        // cinematic frame with nothing ever pressing a button for it. The
+        // world being drawn is the ground truth.
+        if !self.stopped && crate::vehicle::in_real_gameplay() {
+            self.stopped = true;
+            if !self.pending.is_empty() {
+                tracing::info!(
+                    "input script: the title is in play and the player has the game; the script stops"
+                );
+            }
+        }
+        if self.stopped {
+            self.pending.clear();
+            self.buttons = 0;
+            self.releases.clear();
+            return;
+        }
         if self.pending.is_empty() {
             return;
         }
@@ -360,6 +391,7 @@ pub(super) fn wrap(host: Box<dyn Source>) -> Box<dyn Source> {
                 releases: Vec::new(),
                 sticks: [None; 2],
                 triggers: [None; 2],
+                stopped: false,
             })
         }
         Err((line, e)) => {
@@ -396,6 +428,7 @@ mod tests {
             releases: Vec::new(),
             sticks: [None; 2],
             triggers: [None; 2],
+            stopped: false,
         }
     }
 
