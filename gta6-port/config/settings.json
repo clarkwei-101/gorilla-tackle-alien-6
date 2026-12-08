@@ -1,0 +1,13 @@
+{
+  "game_dir": "F:\\GTA6\\GAME\\GTA6.Xbox.v1.0.2.1-CYBERLEEK\\GTA6.Xbox.v1.0.2.1-CYBERLEEK",
+  "runtime_dir": "F:\\GTA6\\PLA\\移植启动器整合版v0.2.2\\GAMER520\\02-mandy\\d3d12",
+  "cache_dir": "F:\\GTA6\\CACHE\\Leonida\\d3d12",
+  "quality": "auto",
+  "ray_tracing": false,
+  "fullscreen": true,
+  "precompile": true,
+  "frame_gen": true,
+  "dlss": true,
+  "window_bar_mb": -1,
+  "log": true
+}

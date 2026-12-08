@@ -1,0 +1,90 @@
+diff --git a/crates/larp-hle/src/modules/bink.rs b/crates/larp-hle/src/modules/bink.rs
+index b8a03e3..afcb352 100644
+--- a/crates/larp-hle/src/modules/bink.rs
++++ b/crates/larp-hle/src/modules/bink.rs
+@@ -1,8 +1,9 @@
+ //! Skipping the title's Bink movies (`LARP_SKIP_BINK`). The title's own
+ //! Bink DLL stays loaded and opens every movie as before, but a movie that is
+ //! skipped is put on its last frame before its first one is shown and no
+-//! frame of it is decoded, so the title's own end-of-movie check ends it at
+-//! once. Off unless asked for: `1` skips the movies that do not loop (logos,
++//! frame of it is decoded, and it is reported as one the user asked to skip
++//! and whose frame is ready, so the title's own skip check ends it at once.
++//! Off unless asked for: `1` skips the movies that do not loop (logos,
+ //! intros), `all` those that loop too (menu backgrounds, which then stay
+ //! dark). `LARP_SKIP_INTRO=1` skips only the intro, straight to the menu:
+ //! the title opens its movies from memory, so no name reaches the DLL, and
+@@ -239,11 +240,15 @@ macro_rules! wrapper {
+     };
+ }
+ 
+-// No waiting for the frame's time; nothing to skip; decoding done at once
+-// (a started asynchronous decode is reported started and finished); no
+-// advancing or seeking off the last frame.
+-wrapper!(wait, 1, 0);
+-wrapper!(should_skip, 2, 0);
++// No waiting for the frame's time: the frame of a skipped movie is ready
++// at once, so the title's wait ends instead of spinning on it for ever.
++// The movie is also one the user asked to skip, so the title's own skip
++// check ends it: both have to say so, or the title waits for a frame that
++// never comes. Decoding is done at once (a started asynchronous decode is
++// reported started and finished); no advancing or seeking off the last
++// frame.
++wrapper!(wait, 1, 1);
++wrapper!(should_skip, 2, 1);
+ wrapper!(do_frame, 3, 0);
+ wrapper!(do_frame_async, 4, 1);
+ wrapper!(do_frame_async_multi, 5, 1);
+@@ -341,6 +346,7 @@ mod tests {
+         let next = bind(Mode::NotLooping, dll, "BinkNextFrame", dll_next);
+         let close = bind(Mode::NotLooping, dll, "BinkClose", dll_close);
+         let do_async = bind(Mode::NotLooping, dll, "BinkDoFrameAsyncMulti", dll_wait);
++        let skip = bind(Mode::NotLooping, dll, "BinkShouldSkip", dll_wait);
+         assert_ne!(wait as usize, dll_wait as *const () as usize);
+         // A second Bink DLL keeps its own exports.
+         assert_eq!(
+@@ -350,10 +356,13 @@ mod tests {
+ 
+         // A movie that plays once is on its last frame at its first wait,
+         // and stays there; the DLL is not called until it is closed.
++        // The wait ends at once (the frame is ready) and the movie is
++        // reported as one to skip, so the title's own loop ends.
+         let mut intro = movie(300, 0);
+         let intro_ptr: *mut Movie = &mut *intro;
+-        assert_eq!(wait(intro_ptr, 0, 0, 0), 0);
++        assert_eq!(wait(intro_ptr, 0, 0, 0), 1);
+         assert_eq!((intro.frame_num, intro.last_frame_num), (300, 300));
++        assert_eq!(skip(intro_ptr, 0, 0, 0), 1);
+         assert_eq!(do_async(intro_ptr, 0, 0, 0), 1);
+         assert_eq!(next(intro_ptr, 0, 0, 0), 0);
+         assert_eq!(intro.frame_num, 300);
+@@ -363,9 +372,10 @@ mod tests {
+         let mut menu = movie(120, WILL_LOOP);
+         let menu_ptr: *mut Movie = &mut *menu;
+         assert_eq!(wait(menu_ptr, 0, 0, 0), 7);
++        assert_eq!(skip(menu_ptr, 0, 0, 0), 7);
+         next(menu_ptr, 0, 0, 0);
+         assert_eq!(menu.frame_num, 2);
+-        assert_eq!(CALLS.load(Ordering::Relaxed), 2);
++        assert_eq!(CALLS.load(Ordering::Relaxed), 3);
+ 
+         close(intro_ptr, 0, 0, 0);
+         close(menu_ptr, 0, 0, 0);
+@@ -377,7 +387,7 @@ mod tests {
+         bind(Mode::All, dll, "BinkWait", dll_wait);
+         let mut menu = movie(120, WILL_LOOP);
+         let menu_ptr: *mut Movie = &mut *menu;
+-        assert_eq!(wait(menu_ptr, 0, 0, 0), 0);
++        assert_eq!(wait(menu_ptr, 0, 0, 0), 1);
+         assert_eq!(menu.frame_num, 120);
+         close(menu_ptr, 0, 0, 0);
+         // A null handle (a failed open) goes to the DLL.
+@@ -397,7 +407,7 @@ mod tests {
+         let again_ptr: *mut Movie = &mut *again;
+         let mut logo = movie(450, 0);
+         let logo_ptr: *mut Movie = &mut *logo;
+-        assert_eq!(wait(first_ptr, 0, 0, 0), 0);
++        assert_eq!(wait(first_ptr, 0, 0, 0), 1);
+         assert_eq!(first.frame_num, 450);
+         assert_eq!(wait(again_ptr, 0, 0, 0), 7);
+         assert_eq!(wait(logo_ptr, 0, 0, 0), 7);

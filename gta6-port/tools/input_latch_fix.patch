@@ -1,0 +1,147 @@
+--- a/crates/larp-hle/src/modules/gameinput.rs
++++ b/crates/larp-hle/src/modules/gameinput.rs
+@@ -615,6 +615,9 @@ struct State {
+     pending: Vec<Event>,
+     /// Device callbacks running now: token and thread.
+     running: Vec<(u64, ThreadId)>,
++    /// Input that was pressed while the runtime held it (the settings
++    /// overlay, the pipeline prewarm) and threw it away. The title never
++    /// saw it, so it is kept here and handed over the moment the hold
++    /// ends: without this, a person who pressed "start" while the
++    /// pipelines were being made has to press it again, and the title
++    /// sits on its own frame for ever.
++    latched: Latched,
+ }
++
++/// What was pressed while the input was held, kept for the hold's end.
++#[derive(Default)]
++struct Latched {
++    /// The pad buttons that were down, per slot.
++    pads: [u32; PADS],
++    /// The keys that were down.
++    keys: Vec<KeyState>,
++    /// Whether anything was latched at all.
++    any: bool,
++}
++
++impl Latched {
++    /// Keeps what was pressed: the buttons of every pad and the keys.
++    fn take(&mut self, pads: &[Option<PadState>; PADS], keys: &[KeyState]) {
++        for (slot, pad) in pads.iter().enumerate() {
++            if let Some(pad) = pad {
++                if pad.buttons != 0 {
++                    self.pads[slot] |= pad.buttons;
++                    self.any = true;
++                }
++            }
++        }
++        if !keys.is_empty() {
++            self.keys.extend_from_slice(keys);
++            self.any = true;
++        }
++    }
++
++    /// The latched input, ready to be handed over.
++    fn release(&mut self) -> ([u32; PADS], Vec<KeyState>) {
++        let pads = std::mem::take(&mut self.pads);
++        let keys = std::mem::take(&mut self.keys);
++        self.any = false;
++        (pads, keys)
++    }
++}
+@@ -803,8 +848,26 @@ impl State {
+         let now = now();
+         let mut events = std::mem::take(&mut self.pending);
+         if blocked {
++            // The hold throws the input away; keep it instead, so the
++            // title is given it the moment the hold ends.
++            self.latched.take(&pads, &keys);
+             pads = pads.map(|p| p.map(|_| PadState::default()));
+             keys.clear();
++        } else if self.latched.any {
++            // The hold has ended: hand the title what it missed.
++            let (latched_pads, latched_keys) = self.latched.release();
++            for (slot, buttons) in latched_pads.iter().enumerate() {
++                if *buttons == 0 {
++                    continue;
++                }
++                let pad = pads[slot].get_or_insert_with(PadState::default);
++                pad.buttons |= buttons;
++            }
++            for key in latched_keys {
++                if !keys.contains(&key) {
++                    keys.push(key);
++                }
++            }
++            tracing::info!(
++                "gameinput: the hold has ended; the title is given the input it missed"
++            );
+         }
+--- a/crates/larp-hle/src/modules/gameinput/script.rs
++++ b/crates/larp-hle/src/modules/gameinput/script.rs
+@@ -177,6 +177,9 @@ struct Scripted {
+     sticks: [Option<(f32, f32)>; 2],
+     triggers: [Option<f32>; 2],
++    /// Whether the script has stopped because the title is in play and the
++    /// player has the game.
++    stopped: bool,
+ }
+@@ -195,6 +198,25 @@ impl Scripted {
+             !due
+         });
++        // Once the title is in play and the player has the game, the script
++        // stops: a script that keeps pressing the confirm button from then
++        // on fights the player for it. This is what keeps the script from
++        // being the reason the game is hard to play once it is running.
++        //
++        // The check is made again every poll while it is false: the title
++        // is not in play at the start, and the answer changes later.
++        if !self.stopped && crate::vehicle::playable() {
++            self.stopped = true;
++            if !self.pending.is_empty() {
++                tracing::info!(
++                    "input script: the title is in play and the player has the game; the script stops"
++                );
++            }
++        }
++        if self.stopped {
++            self.pending.clear();
++            self.buttons = 0;
++            self.releases.clear();
++            return;
++        }
+         if self.pending.is_empty() {
+             return;
+         }
+--- a/crates/larp-hle/src/vehicle.rs
++++ b/crates/larp-hle/src/vehicle.rs
+@@ -347,6 +347,24 @@ fn in_play(base: usize) -> bool {
+ }
++
++/// Whether the title is in play and the player is on foot with the gameplay
++/// camera: the game is playable and the person has the game.
++///
++/// The input script uses this to stop: a script that keeps pressing the
++/// confirm button once the game is in play fights the player for it.
++pub fn playable() -> bool {
++    let base = BASE.load(Ordering::Acquire);
++    if base == 0 || !in_play(base) {
++        return false;
++    }
++    // SAFETY: `BASE` is set only for build 1.0.2.1; the camera globals lie
++    // in `.data`.
++    unsafe {
++        let gameplay = ((base + CAM_GAMEPLAY_DIRECTOR) as *const u64).read_unaligned();
++        let dominant = ((base + CAM_DOMINANT_DIRECTOR) as *const u64).read_unaligned();
++        gameplay != 0 && dominant == gameplay
++    }
++}
+--- a/crates/larp-hle/src/modules/bink.rs
++++ b/crates/larp-hle/src/modules/bink.rs
+@@ -248,8 +249,8 @@ macro_rules! wrapper {
+     // frame.
+-wrapper!(wait, 1, 0);
+-wrapper!(should_skip, 2, 0);
++wrapper!(wait, 1, 1);
++wrapper!(should_skip, 2, 1);
+ wrapper!(do_frame, 3, 0);

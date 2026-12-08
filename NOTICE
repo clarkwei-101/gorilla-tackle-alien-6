@@ -1,0 +1,62 @@
+gorilla tackle alien 6
+A PC port of the Xbox Series X|S title "gorilla tackle alien 6", built on the
+Larp compatibility layer.
+
+This is a fork of:
+    Larp (LarpCity) - https://github.com/larpcity/larp
+    License: GPL-3.0-or-later
+    (the repository was previously reachable at
+     https://github.com/gamingwithhomie/larp, which redirects to the URL above)
+
+    VIctory - https://github.com/Marvisak/VIctory
+    License: GPL-3.0-or-later
+
+    Darner - https://github.com/tyr0nsur/Darner
+    License: GPL-3.0-or-later
+
+    XCL - https://github.com/ivall/xcl
+    License: GPL-2.0-only (behavioural reference only; no code taken)
+
+The upstream Larp README is preserved verbatim at docs/README.larp.md and
+contains the upstream project's own full credits and attribution.
+
+-------------------------------------------------------------------------------
+MODIFICATIONS MADE BY THIS FORK
+-------------------------------------------------------------------------------
+
+On top of upstream Larp "main" (branch main, base commit 7e48417):
+
+  2b570d8  gpu: expose the draws of a frame to the runtime
+           crates/larp-gpu/src/draw.rs, crates/larp-gpu/src/host.rs,
+           crates/larp-gpu/src/lib.rs
+
+  fc31ddf  hle: tell a real world from a cinematic frame by its draw count
+           crates/larp-hle/src/vehicle.rs
+
+  0d96a0f  gameinput: answer the title's own prompts, and stop when the player
+           has the game
+           crates/larp-hle/src/modules/gameinput.rs,
+           crates/larp-hle/src/modules/gameinput/confirm.rs (new),
+           crates/larp-hle/src/modules/gameinput/script.rs
+
+New directory added by this fork:
+
+  gta6-port/   the launcher, the runtime settings, the tuning and the
+               diagnostics used to run the target title on PC.
+               See gta6-port/ for the file list.
+
+The top-level README.md was rewritten for this fork; upstream's README is kept
+unchanged at docs/README.larp.md.
+
+-------------------------------------------------------------------------------
+NO GAME CONTENT
+-------------------------------------------------------------------------------
+
+This fork contains no files, code, assets, executable content, caches or save
+data belonging to the target game. The game folder (the ~208 GB GAME
+directory), the shader and pipeline caches and the save data are deliberately
+not present and are excluded by .gitignore.
+
+The "gorilla tackle alien 6" name is used only to describe what this port
+targets. This fork is not affiliated with or endorsed by the game's developer
+or publisher.

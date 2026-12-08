@@ -1,0 +1,191 @@
+# GTA6 PC (Larp runtime) - scripted gamepad input.
+#
+# WHY THIS FILE EXISTS
+# The runtime holds the title's input while it compiles the game's graphics
+# pipelines ("pipelines: every queued one is made, the title gets its input").
+# On a cold cache that hold lasted 29 minutes on this machine. Every button
+# pressed while the hold is on is thrown away, so a script whose presses all
+# fall inside the hold leaves the game sitting on its cinematic frame for
+# ever - the "GET CASH NOW" key art - with no way in.
+#
+# So the presses below are spread over a LONG window and repeat every 4 s.
+# Whatever moment the hold ends, the next press (at most 4 s later) is the
+# first one that reaches the title and takes it past its prompt.
+#
+# NOTE: this file must be written WITHOUT a UTF-8 BOM. With one, the
+# runtime refuses the whole script:
+#   input script: refused, none is played: <BOM> is no time
+#
+# <when>  <seconds>s since the larp.exe process started, or f<frame>
+# <what>  press <BUTTON> [<ms>]  - down, held <ms> (150 default), up
+
+# From 6 s: A every 4 s for the first 200 s. A is the confirm button, so it
+# is the one that takes the title past "press any button" and past the
+# cinematic camera's own prompt.
+6s press A 400
+10s press A 400
+14s press A 400
+18s press A 400
+22s press A 400
+26s press A 400
+30s press A 400
+34s press A 400
+38s press A 400
+42s press A 400
+46s press A 400
+50s press A 400
+54s press A 400
+58s press A 400
+62s press A 400
+66s press A 400
+70s press A 400
+74s press A 400
+78s press A 400
+82s press A 400
+86s press A 400
+90s press A 400
+94s press A 400
+98s press A 400
+102s press A 400
+106s press A 400
+110s press A 400
+114s press A 400
+118s press A 400
+122s press A 400
+126s press A 400
+130s press A 400
+134s press A 400
+138s press A 400
+142s press A 400
+146s press A 400
+150s press A 400
+154s press A 400
+158s press A 400
+162s press A 400
+166s press A 400
+170s press A 400
+174s press A 400
+178s press A 400
+182s press A 400
+186s press A 400
+190s press A 400
+194s press A 400
+198s press A 400
+
+# The other buttons, once each, in the same early window: a prompt that
+# asks for something else than A is answered too. They stop at 200 s, so
+# they never open a menu once the game is in play.
+6s press X 400
+20s press B 400
+40s press Y 400
+60s press MENU 400
+80s press VIEW 400
+100s press X 400
+120s press B 400
+140s press Y 400
+160s press VIEW 400
+180s press X 400
+
+# After 200 s: A only, every 4 s, up to 10 minutes. A is the confirm
+# button; on its own it does not open a menu, so it is safe to keep
+# pressing while the player is still waiting for the game to start.
+# The window ends at 10 minutes, after which the player has the game.
+204s press A 400
+208s press A 400
+212s press A 400
+216s press A 400
+220s press A 400
+224s press A 400
+228s press A 400
+232s press A 400
+236s press A 400
+240s press A 400
+244s press A 400
+248s press A 400
+252s press A 400
+256s press A 400
+260s press A 400
+264s press A 400
+268s press A 400
+272s press A 400
+276s press A 400
+280s press A 400
+284s press A 400
+288s press A 400
+292s press A 400
+296s press A 400
+300s press A 400
+304s press A 400
+308s press A 400
+312s press A 400
+316s press A 400
+320s press A 400
+324s press A 400
+328s press A 400
+332s press A 400
+336s press A 400
+340s press A 400
+344s press A 400
+348s press A 400
+352s press A 400
+356s press A 400
+360s press A 400
+364s press A 400
+368s press A 400
+372s press A 400
+376s press A 400
+380s press A 400
+384s press A 400
+388s press A 400
+392s press A 400
+396s press A 400
+400s press A 400
+404s press A 400
+408s press A 400
+412s press A 400
+416s press A 400
+420s press A 400
+424s press A 400
+428s press A 400
+432s press A 400
+436s press A 400
+440s press A 400
+444s press A 400
+448s press A 400
+452s press A 400
+456s press A 400
+460s press A 400
+464s press A 400
+468s press A 400
+472s press A 400
+476s press A 400
+480s press A 400
+484s press A 400
+488s press A 400
+492s press A 400
+496s press A 400
+500s press A 400
+504s press A 400
+508s press A 400
+512s press A 400
+516s press A 400
+520s press A 400
+524s press A 400
+528s press A 400
+532s press A 400
+536s press A 400
+540s press A 400
+544s press A 400
+548s press A 400
+552s press A 400
+556s press A 400
+560s press A 400
+564s press A 400
+568s press A 400
+572s press A 400
+576s press A 400
+580s press A 400
+584s press A 400
+588s press A 400
+592s press A 400
+596s press A 400

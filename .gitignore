@@ -1,3 +1,68 @@
-/target
-**/*.rs.bk
+# Build output
+/target/
+**/target/
+*.rlib
+*.rmeta
 
+# Caches (shader / pipeline / dstorage) and logs
+cache/
+**/cache/
+logs/
+**/logs/
+*.log
+*.pkl
+*.pyc
+__pycache__/
+**/__pycache__/
+*.tmp
+*.bak
+
+# Game content and binaries: never in this repository
+*.exe
+*.dll
+*.so
+*.dylib
+*.rpf
+*.bin
+*.dat
+*.pak
+*.ucas
+*.utoc
+*.dxil
+*.dxbc
+*.cso
+*.vbn
+*.bundle
+*.gfx
+*.xml
+
+# Save data
+saves/
+**/saves/
+storage/
+**/storage/
+*.sav
+*.save
+
+# Screenshots and captures produced by the diagnostics
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.bmp
+
+# Node
+node_modules/
+**/node_modules/
+
+# Editors and OS
+.vscode/
+.idea/
+*.swp
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# Local scratch
+*.orig
+*.rej
